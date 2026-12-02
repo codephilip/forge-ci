@@ -750,6 +750,16 @@ def parse_test_log(lines, job_name):
     return res
 
 
+def is_transient(e):
+    """Worth retrying later: a 5xx or 429 from GitHub or its log storage, a timeout, a network error."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code >= 500 or e.code == 429
+    if isinstance(e, RuntimeError):
+        m = re.search(r" -> (\d{3})", str(e))
+        return bool(m) and (int(m.group(1)) >= 500 or m.group(1) == "429")
+    return isinstance(e, (urllib.error.URLError, TimeoutError, ConnectionError, OSError))
+
+
 def sync_test_results():
     cutoff = datetime.fromtimestamp(time.time() - CFG["test_log_days"] * 86400, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     todo = db.q("""SELECT j.id, j.repo, j.name, j.steps, r.name AS wf FROM jobs j JOIN runs r ON r.id=j.run_id
@@ -770,6 +780,8 @@ def sync_test_results():
             S.error("test-logs", None)
         except Exception as e:
             S.error("test-logs", e)
+            if is_transient(e):
+                continue  # GitHub or its log storage is having trouble: try this job again next poll
             res = {"kind": "unavailable", "passed": 0, "failed": 0, "skipped": 0, "total": 0,
                    "errors": None, "warnings": None, "failures": []}
         db.x("""INSERT OR REPLACE INTO test_results(job_id, kind, passed, failed, skipped, total,
