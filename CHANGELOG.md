@@ -10,6 +10,13 @@ migration step.
 
 ## [Unreleased]
 
+### Fixed
+
+- A run's self-hosted / GitHub badge and the Self-hosted and GitHub tabs count
+  only jobs that ran. Skipped jobs (a release gate or deploy that didn't apply)
+  reached no runner, but their `ubuntu-latest` label made a fully self-hosted
+  run show as "mixed" and appear under both tabs.
+
 ## [0.1.2] - 2026-12-02
 
 ### Changed
