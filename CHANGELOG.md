@@ -16,6 +16,8 @@ migration step.
   the row. GitHub keeps such a run "queued" while any other job still waits for a
   runner, so it used to show the still queued dot. Queued runs pulse gently; both
   animations stop under `prefers-reduced-motion`.
+- A busy runner whose job Forge can't see (a repository it doesn't watch) says so,
+  instead of "waiting for work" next to a busy badge.
 
 ### Fixed
 

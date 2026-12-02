@@ -565,7 +565,12 @@ function renderFleet(){
       <div class="top"><div><div class="kind">Runner</div><div class="nm">${esc(r.name)}</div><div class="sc">${scopeText(r.scope)} · ${util}% busy 24h</div></div>
       <span class="state ${st}">${st}</span>${aiBtn("runner", r.name, "runner " + r.name, true)}</div>
       <div class="job">${r.current ? `<a href="${esc(r.current.url)}" target="_blank"><b>${esc(r.current.name)}</b> · ${esc(short(r.current.repo))} · <span class="mono" data-since="${esc(r.current.started_at)}"></span></a>`
-        : st === "offline" ? `offline ${r.offline_since ? "for <span class=mono data-since-epoch=" + r.offline_since + "></span>" : ""}` : "waiting for work"}</div>
+        : st === "offline" ? `offline ${r.offline_since ? "for <span class=mono data-since-epoch=" + r.offline_since + "></span>" : ""}`
+        // GitHub says busy but Forge has no job for it: a repo Forge doesn't watch
+        // (not in FORGE_REPOS, or no push within FORGE_DISCOVER_DAYS), or a job
+        // assigned since the last poll.
+        : st === "busy" ? `<span title="GitHub reports this runner busy, but the job belongs to a repository Forge isn't watching, or it started since the last poll. Add the repository to FORGE_REPOS to see its jobs here.">running a job from a repo Forge doesn't watch</span>`
+        : "waiting for work"}</div>
       <div class="chips" title="runs-on labels: ${esc(r.labels.join(", "))}"><span class="k">labels</span>${
         r.labels.filter(l => !["self-hosted","Linux","X64"].includes(l)).map(l =>
           `<span class="chip ${l===S.config.host_label?"hl":""}" ${l===S.config.host_label?'title="Matches this dashboard\'s host label"':""}>${esc(l)}</span>`).join("")
