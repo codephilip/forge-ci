@@ -85,9 +85,13 @@ CFG = {
     "minute_price": float(os.environ.get("FORGE_MINUTE_PRICE", "0.006")),  # GitHub Linux 2-core $/min
     # AI explainer + chat (Anthropic API). Disabled when the key is absent.
     "ai_key": os.environ.get("ANTHROPIC_API_KEY", "").strip(),
-    "ai_model": os.environ.get("FORGE_AI_MODEL", "claude-opus-5"),
+    "ai_model": os.environ.get("FORGE_AI_MODEL", "claude-opus-5-5"),
     "ai_effort": os.environ.get("FORGE_AI_EFFORT", "medium"),
-    "ai_rate": int(os.environ.get("FORGE_AI_RATE_PER_10MIN", "40")),
+    "ai_rate": int(os.environ.get("FORGE_AI_RATE_PER_10MIN", "10")),
+    # Hard ceiling on billed AI calls per UTC day, for everyone together (cached answers are free).
+    "ai_daily_max": int(os.environ.get("FORGE_AI_DAILY_MAX", "50")),
+    # Answers are ~150 words; this caps thinking + answer so one call can't run long.
+    "ai_max_tokens": int(os.environ.get("FORGE_AI_MAX_TOKENS", "4000")),
 }
 
 TEST_RE = re.compile(CFG["test_pattern"], re.I)
@@ -169,6 +173,10 @@ CREATE TABLE IF NOT EXISTS test_results (
 );
 CREATE TABLE IF NOT EXISTS ai_cache (
   key TEXT PRIMARY KEY, text TEXT, model TEXT, created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS ai_usage (
+  day TEXT PRIMARY KEY, calls INTEGER NOT NULL DEFAULT 0,
+  input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, kind TEXT, repo TEXT,
@@ -1025,6 +1033,26 @@ def ai_context(kind, ident):
     return "Forge overview", "DASHBOARD SNAPSHOT:\n" + json.dumps(brief, default=str)[:14000], None
 
 
+def ai_day():
+    return time.strftime("%Y-%m-%d", time.gmtime())
+
+
+def ai_daily_ok():
+    """Claim one billed call against today's ceiling; False once it is reached."""
+    with db.lock:
+        row = db.one("SELECT calls FROM ai_usage WHERE day=?", (ai_day(),))
+        if row and row["calls"] >= CFG["ai_daily_max"]:
+            return False
+        db.x("""INSERT INTO ai_usage(day, calls) VALUES (?, 1)
+                ON CONFLICT(day) DO UPDATE SET calls = calls + 1""", (ai_day(),))
+        return True
+
+
+def ai_record_tokens(usage):
+    db.x("UPDATE ai_usage SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE day=?",
+         (getattr(usage, "input_tokens", 0) or 0, getattr(usage, "output_tokens", 0) or 0, ai_day()))
+
+
 def ai_rate_ok(ip):
     now = time.time()
     hits = [t for t in _ai_hits.get(ip, []) if now - t < 600]
@@ -1188,7 +1216,9 @@ def build_snapshot():
         },
         "feed": db.q("SELECT * FROM events ORDER BY id DESC LIMIT 25"),
         "tests": build_tests(watched),
-        "ai": {"enabled": ai_enabled(), "model": CFG["ai_model"] if ai_enabled() else None},
+        "ai": {"enabled": ai_enabled(), "model": CFG["ai_model"] if ai_enabled() else None,
+               "used_today": (db.one("SELECT calls FROM ai_usage WHERE day=?", (ai_day(),)) or {}).get("calls", 0),
+               "daily_max": CFG["ai_daily_max"]},
     }
     return snap
 
@@ -1357,11 +1387,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._sse("done", {"cached": True, "model": hit["model"]})
             if not ai_rate_ok(self.client_address[0]):
                 return self._sse("error", {"error": "Too many questions in the last 10 minutes — try again shortly."})
+            if not ai_daily_ok():
+                return self._sse("error", {"error": f"Today's limit of {CFG['ai_daily_max']} AI answers is used up — it resets at midnight UTC."})
 
             system = AI_SYSTEM + f"\n\nCONTEXT — {title}:\n{context}"
             out = []
             with ai_client().beta.messages.stream(
-                model=CFG["ai_model"], max_tokens=8000,
+                model=CFG["ai_model"], max_tokens=CFG["ai_max_tokens"],
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default",
                 thinking={"type": "adaptive"}, output_config={"effort": CFG["ai_effort"]},
                 system=system, messages=msgs,
@@ -1370,6 +1402,9 @@ class Handler(BaseHTTPRequestHandler):
                     out.append(text)
                     self._sse("delta", {"t": text})
                 final = stream.get_final_message()
+            ai_record_tokens(final.usage)
+            log.info("ai %s %s:%s in=%s out=%s", final.model, kind, ident,
+                     final.usage.input_tokens, final.usage.output_tokens)
             if final.stop_reason == "refusal":
                 return self._sse("error", {"error": "The assistant declined to answer this one."})
             if cache_key and out:

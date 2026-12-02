@@ -145,7 +145,7 @@ Not a secret, just a list: `owner/repo,owner/other-repo`. The installer suggests
 
 **How:** create a key at **[console.anthropic.com → API keys](https://console.anthropic.com/settings/keys)**. The account needs API **credit** (Plans & Billing); a key on an account with no balance is accepted, but every answer comes back with a "credit balance is too low" error.
 
-**Cost control:** explanations are cached, so a job's first explanation is the only one that costs anything; everyone after that gets the saved answer. Questions are limited to 40 per person per 10 minutes (`FORGE_AI_RATE_PER_10MIN`).
+**Cost control:** explanations are cached, so a job's first explanation is the only one that costs anything; everyone after that gets the saved answer. Forge never calls the AI on its own: only a click on ✦ or a question typed into Ask Forge does. Questions are limited to 10 per 10 minutes (`FORGE_AI_RATE_PER_10MIN`) and 50 billed answers per day (`FORGE_AI_DAILY_MAX`), and each call's token count is logged.
 
 ### 4. Email alerts (optional: failure, recovery and runner-offline emails)
 

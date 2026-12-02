@@ -58,9 +58,11 @@ quietly. That's normal.
 | Variable | Default | What it does |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | — | Turns on the ✦ buttons and chat. Without a key they show "AI is not configured". The account needs API credit. |
-| `FORGE_AI_MODEL` | `claude-opus-5` | Model used for explanations and chat. |
+| `FORGE_AI_MODEL` | `claude-opus-5-5` | Model used for explanations and chat. |
 | `FORGE_AI_EFFORT` | `medium` | Effort level (`low` … `max`). Lower is faster and cheaper. |
-| `FORGE_AI_RATE_PER_10MIN` | `40` | Questions allowed per client IP per 10 minutes. Cached explanations don't count. |
+| `FORGE_AI_RATE_PER_10MIN` | `10` | Questions allowed per client IP per 10 minutes. Cached explanations don't count. Behind a reverse proxy every visitor shares one IP, so this is a limit for everyone together. |
+| `FORGE_AI_DAILY_MAX` | `50` | Billed AI answers per UTC day, for everyone together. Kept in the database, so a restart doesn't reset it. Cached explanations don't count. |
+| `FORGE_AI_MAX_TOKENS` | `4000` | Ceiling on one answer, thinking included. Answers are about 150 words. |
 
 Each question sends the model about 5–20 KB of context: job steps, parsed
 results, a log excerpt and the workflow file. The first explanation of an item
