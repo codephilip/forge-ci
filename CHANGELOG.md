@@ -10,6 +10,11 @@ migration step.
 
 ## [Unreleased]
 
+### Fixed
+
+- Skipped jobs in a run's job list say "skipped" and are dimmed, instead of a
+  "0s" duration that read as if they had run.
+
 ## [0.1.3] - 2026-12-02
 
 ### Fixed

@@ -176,6 +176,7 @@ input[type=search]{flex:1;min-width:140px}
 .wrow .jn .ai{vertical-align:middle;margin-right:4px}
 .wrow{display:grid;grid-template-columns:minmax(120px,240px) 1fr 70px;gap:12px;align-items:center;font-size:12px}
 .wrow .jn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow.skipped{opacity:.45} .wrow.skipped .jd{font-style:italic}
 .wrow .jn a:hover{color:#fff;text-decoration:underline}
 .track{position:relative;height:14px;background:var(--bg2);border-radius:4px}
 .track b{position:absolute;top:2px;bottom:2px;border-radius:3px;min-width:3px}
@@ -653,11 +654,13 @@ function detail(r){
     <div class="wfall">${jobs.map(j => {
       const a = ts(j.started_at), b = j.completed_at ? ts(j.completed_at) : (a ? now() : null);
       const cls = j.status === "completed" ? j.conclusion : j.status;
-      const bar = a ? `<b class="${cls}" style="left:${(a-t0)/span*100}%;width:${Math.max(.5,(b-a)/span*100)}%"></b>` : "";
+      // GitHub gives a skipped job start = end, which read as "0s": it never ran.
+      const skipped = j.conclusion === "skipped";
+      const bar = a && !skipped ? `<b class="${cls}" style="left:${(a-t0)/span*100}%;width:${Math.max(.5,(b-a)/span*100)}%"></b>` : "";
       const fs = (j.steps || []).find(s => ["failure","timed_out"].includes(s.conclusion));
-      return `<div class="wrow"><span class="jn">${aiBtn("job", j.id, j.name, true)} <a href="${esc(j.url)}" target="_blank">${esc(j.name)}</a>
+      return `<div class="wrow ${skipped ? "skipped" : ""}" ${skipped ? 'title="Skipped: its conditions weren\'t met (for example an earlier job failed), so it never ran on any runner."' : ""}><span class="jn">${aiBtn("job", j.id, j.name, true)} <a href="${esc(j.url)}" target="_blank">${esc(j.name)}</a>
           <span class="dim mono" style="font-size:10.5px"> ${esc(j.runner || "")}</span></span>
-        <span class="track">${bar}</span><span class="jd">${a ? dur((b-a)/1000) : "queued"}</span>
+        <span class="track">${bar}</span><span class="jd">${skipped ? "skipped" : a ? dur((b-a)/1000) : "queued"}</span>
         ${fs ? `<div class="fstep">↳ failed at step “${esc(fs.name)}”</div>` : ""}</div>`;
     }).join("")}</div></div>`;
 }
