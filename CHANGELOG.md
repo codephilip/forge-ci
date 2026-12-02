@@ -10,6 +10,8 @@ migration step.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-02
+
 ### Changed
 
 - A run with a job on a runner shows as running: spinning icon and a sweep along
@@ -89,6 +91,7 @@ First public release.
 - Test counts come from log summaries; unrecognised runners still show pass/fail
   without counts.
 
-[Unreleased]: https://github.com/codephilip/forge-ci/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/codephilip/forge-ci/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/codephilip/forge-ci/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/codephilip/forge-ci/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/codephilip/forge-ci/releases/tag/v0.1.0
