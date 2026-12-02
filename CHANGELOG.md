@@ -18,6 +18,12 @@ migration step.
   animations stop under `prefers-reduced-motion`.
 - A busy runner whose job Forge can't see (a repository it doesn't watch) says so,
   instead of "waiting for work" next to a busy badge.
+- AI cost guards: at most `FORGE_AI_DAILY_MAX` (default 50) billed answers per
+  UTC day, counted in the database; answers capped at `FORGE_AI_MAX_TOKENS`
+  (default 4000, was 8000); default rate limit 10 per 10 minutes (was 40); each
+  call's tokens are logged and summed per day, and `/api/state` reports
+  `ai.used_today` / `ai.daily_max`.
+- Default model `claude-opus-5-5` (was `claude-opus-5`): same tier, lower price.
 
 ### Fixed
 
