@@ -14,6 +14,10 @@ migration step.
 
 - Skipped jobs in a run's job list say "skipped" and are dimmed, instead of a
   "0s" duration that read as if they had run.
+- A job log that can't be fetched because GitHub or its log storage is failing
+  (5xx, 429, timeout) is tried again on the next poll. It used to be marked
+  "unavailable" for good, so jobs finished during a GitHub incident never got
+  their test counts.
 
 ## [0.1.3] - 2026-12-02
 
