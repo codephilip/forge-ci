@@ -419,7 +419,7 @@ def process_notifications():
 # --------------------------------------------------------------------------- #
 
 def sync_runners():
-    seen = []
+    seen = {}  # scope -> keys GitHub listed, for every scope listed successfully
     sources = [(f"org:{o}", f"/orgs/{o}/actions/runners") for o in CFG["orgs"]]
     sources += [(f"repo:{r}", f"/repos/{r}/actions/runners") for r in CFG["runner_repos"]]
     for scope, path in sources:
@@ -435,9 +435,10 @@ def sync_runners():
             else:
                 S.error(f"runners:{scope}", e)
             continue
+        seen[scope] = []
         for rn in data.get("runners", []):
             key = f"{scope}/{rn['id']}"
-            seen.append(key)
+            seen[scope].append(key)
             labels = json.dumps([l["name"] for l in rn.get("labels", [])])
             prev = db.one("SELECT status, offline_since, alerted FROM runners WHERE key=?", (key,))
             status = rn.get("status")
@@ -464,12 +465,15 @@ def sync_runners():
                     offline_since=excluded.offline_since, alerted=excluded.alerted""",
                  (key, scope, rn["name"], status, int(bool(rn.get("busy"))), labels,
                   now_iso(), offline_since, alerted))
-    # Runners deregistered on GitHub disappear from the listing — drop them.
-    if seen:
-        placeholders = ",".join("?" * len(seen))
-        scopes = {k.split("/", 1)[0] for k in seen}
-        for sc in scopes:
-            db.x(f"DELETE FROM runners WHERE scope=? AND key NOT IN ({placeholders})", (sc, *seen))
+    # Runners deregistered on GitHub disappear from the listing — drop them,
+    # also when a scope has none left. A scope that failed to list keeps what
+    # was known, so an outage or a bad token doesn't empty the board.
+    for sc, keys in seen.items():
+        placeholders = ",".join("?" * len(keys))
+        db.x(f"DELETE FROM runners WHERE scope=? AND key NOT IN ({placeholders})", (sc, *keys))
+    # A repo or org no longer configured takes its runners with it.
+    placeholders = ",".join("?" * len(sources))
+    db.x(f"DELETE FROM runners WHERE scope NOT IN ({placeholders})", tuple(sc for sc, _ in sources))
 
 
 # --------------------------------------------------------------------------- #
