@@ -10,6 +10,13 @@ migration step.
 
 ## [Unreleased]
 
+### Changed
+
+- A run with a job on a runner shows as running: spinning icon and a sweep along
+  the row. GitHub keeps such a run "queued" while any other job still waits for a
+  runner, so it used to show the still queued dot. Queued runs pulse gently; both
+  animations stop under `prefers-reduced-motion`.
+
 ### Fixed
 
 - Deregistered repo runners now leave the board. Pruning took the scope from

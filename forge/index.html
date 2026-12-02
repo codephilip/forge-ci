@@ -157,6 +157,14 @@ input[type=search]{flex:1;min-width:140px}
 .ico.running{background:rgba(255,181,71,.15);color:var(--run)}
 .ico.running svg{animation:spin 1.1s linear infinite}
 .ico.queued{background:rgba(142,162,255,.14);color:var(--queue)}
+.ico.queued svg{animation:blink 1.2s ease-in-out infinite alternate}
+/* A run with a job on a runner: a sweep along the row's bottom edge, like a hot stat. */
+.run.running{position:relative;background:linear-gradient(90deg,rgba(255,181,71,.05),transparent 40%)}
+.run.running::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;overflow:hidden;
+  background:linear-gradient(90deg,transparent,var(--run),transparent);background-size:50% 100%;background-repeat:no-repeat;
+  animation:rowsweep 1.8s linear infinite}
+@keyframes rowsweep{from{background-position:-50% 0}to{background-position:150% 0}}
+@media (prefers-reduced-motion:reduce){.run.running::after,.ico.running svg,.ico.queued svg{animation:none}}
 .ico.cancelled,.ico.skipped{background:rgba(139,147,167,.12);color:var(--cancel)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .where{font:600 10px var(--mono);letter-spacing:.04em;padding:1px 6px;border-radius:4px}
@@ -438,6 +446,12 @@ function kind(status, conclusion){
   if (conclusion === "success") return "success";
   return "cancelled";
 }
+// GitHub keeps a run "queued" while any of its jobs waits for a runner, even with
+// other jobs already running; a run with a job in progress is running.
+function runKind(r){
+  if (r.status !== "completed" && (r.jobs || []).some(j => j.status === "in_progress")) return "running";
+  return kind(r.status, r.conclusion);
+}
 const now = () => Date.now() + skew;
 const SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg>';
 function aiBtn(kind, id, title, sm){
@@ -589,7 +603,7 @@ function renderFlight(){
 function filtered(){
   const q = F.q.toLowerCase();
   return S.runs.filter(r => {
-    const k = kind(r.status, r.conclusion);
+    const k = runKind(r);
     if (F.status === "failed" && k !== "failure") return false;
     if (F.status === "running" && !(k === "running" || k === "queued")) return false;
     if (F.status === "passed" && k !== "success") return false;
@@ -610,8 +624,8 @@ function renderRuns(){
   const rows = filtered();
   $("#runs-count").textContent = rows.length;
   $("#runs").innerHTML = rows.slice(0, limit).map(r => {
-    const k = kind(r.status, r.conclusion), isOpen = open.has(r.id);
-    return `<div class="run ${isOpen ? "open" : ""}" data-id="${r.id}" id="run-${r.id}">
+    const k = runKind(r), isOpen = open.has(r.id);
+    return `<div class="run ${k === "running" ? "running" : ""} ${isOpen ? "open" : ""}" data-id="${r.id}" id="run-${r.id}">
       <div class="ico ${k}">${ICON[k]}</div>
       <div style="min-width:0"><div class="ti">${esc(r.title)}</div>
         <div class="meta"><span>${esc(r.name)}</span><span class="dim">${esc(short(r.repo))}</span><span class="br">${esc(r.branch)}</span>
