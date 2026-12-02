@@ -10,6 +10,8 @@ migration step.
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-02
+
 ### Fixed
 
 - An open run's job list reloads when the run changes. It was loaded once, so a
@@ -116,7 +118,8 @@ First public release.
 - Test counts come from log summaries; unrecognised runners still show pass/fail
   without counts.
 
-[Unreleased]: https://github.com/codephilip/forge-ci/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/codephilip/forge-ci/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/codephilip/forge-ci/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/codephilip/forge-ci/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/codephilip/forge-ci/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/codephilip/forge-ci/compare/v0.1.1...v0.1.2
