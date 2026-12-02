@@ -10,6 +10,11 @@ migration step.
 
 ## [Unreleased]
 
+### Fixed
+
+- An open run's job list reloads when the run changes. It was loaded once, so a
+  job that finished after the run was opened kept a growing yellow "running" bar.
+
 ## [0.1.4] - 2026-12-02
 
 ### Fixed

@@ -643,7 +643,12 @@ function renderRuns(){
   $("#more").innerHTML = rows.length > limit ? `<button class="btn" id="more-btn">Show more (${rows.length - limit})</button>` : "";
 }
 function detail(r){
-  const jobs = (details[r.id] || r.jobs);
+  // Details are fetched once per version of the run: when the run changes (a job
+  // finished), show the snapshot's jobs and fetch them again, so a finished job
+  // doesn't keep a growing "running" bar.
+  const d = details[r.id];
+  if ((!d || d.at !== r.updated_at) && !loading.has(r.id)) loadDetail(r.id, r.updated_at);
+  const jobs = (d && d.at === r.updated_at && d.jobs) || r.jobs;
   if (!jobs.length) return `<div class="detail"><div class="empty">No jobs yet.</div></div>`;
   const t0 = Math.min(...jobs.map(j => ts(j.started_at) || ts(j.created_at) || Infinity));
   const t1 = Math.max(...jobs.map(j => j.completed_at ? ts(j.completed_at) : now()));
@@ -905,7 +910,7 @@ function apply(data){
   render();
   if (location.hash.startsWith("#run-") && !apply.jumped){
     const id = +location.hash.slice(5); apply.jumped = true;
-    if (S.runs.some(r => r.id === id)){ open.add(id); loadDetail(id); renderRuns(); document.getElementById("run-"+id)?.scrollIntoView({block:"center"}); }
+    if (S.runs.some(r => r.id === id)){ open.add(id); renderRuns(); document.getElementById("run-"+id)?.scrollIntoView({block:"center"}); }
   }
 }
 function setLive(on){
@@ -918,8 +923,14 @@ function connect(){
   es.onopen = () => setLive(true);
   es.onerror = () => { setLive(false); };
 }
-async function loadDetail(id){
-  try { const r = await fetch("api/runs/" + id); details[id] = (await r.json()).jobs; renderRuns(); tick(); } catch {}
+const loading = new Set();
+async function loadDetail(id, at){
+  loading.add(id);
+  // A failed fetch is remembered for this version too (jobs: null = use the snapshot's),
+  // so it isn't retried on every render.
+  try { const r = await fetch("api/runs/" + id); details[id] = {at, jobs: (await r.json()).jobs}; }
+  catch { details[id] = {at, jobs: null}; }
+  finally { loading.delete(id); renderRuns(); tick(); }
 }
 fetch("api/state").then(r => r.json()).then(apply).catch(() => {});
 connect();
@@ -929,7 +940,7 @@ $("#runs").addEventListener("click", e => {
   if (e.target.closest("a,.ai")) return;
   const row = e.target.closest(".run"); if (!row) return;
   const id = +row.dataset.id;
-  if (open.has(id)) open.delete(id); else { open.add(id); loadDetail(id); }
+  if (open.has(id)) open.delete(id); else open.add(id);
   history.replaceState(null, "", open.has(id) ? "#run-" + id : location.pathname);
   renderRuns(); tick();
 });
