@@ -10,6 +10,8 @@ migration step.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-02
+
 ### Fixed
 
 - A run's self-hosted / GitHub badge and the Self-hosted and GitHub tabs count
@@ -98,7 +100,8 @@ First public release.
 - Test counts come from log summaries; unrecognised runners still show pass/fail
   without counts.
 
-[Unreleased]: https://github.com/codephilip/forge-ci/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/codephilip/forge-ci/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/codephilip/forge-ci/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/codephilip/forge-ci/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/codephilip/forge-ci/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/codephilip/forge-ci/releases/tag/v0.1.0
