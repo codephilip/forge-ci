@@ -10,6 +10,14 @@ migration step.
 
 ## [Unreleased]
 
+### Fixed
+
+- Deregistered repo runners now leave the board. Pruning took the scope from
+  the runner key up to the first `/`, so a repo scope (`repo:owner/name`) never
+  matched and only org runners were ever removed. A scope with no runners left
+  is now emptied too, and runners of a repo or org that is no longer configured
+  are dropped. A scope that fails to list (outage, bad token) keeps what was known.
+
 ## [0.1.1] - 2026-09-21
 
 ### Changed
