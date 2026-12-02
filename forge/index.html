@@ -481,7 +481,7 @@ function runDur(r){
   return (b - a) / 1000;
 }
 function where(r){
-  const n = r.jobs.length; if (!n) return "";
+  const n = r.counted ?? r.jobs.length; if (!n) return "";
   if (r.self_hosted === n) return `<span class="where sh">${esc(SH())}</span>`;
   if (r.self_hosted === 0) return '<span class="where gh">github</span>';
   return `<span class="where mix">mixed ${r.self_hosted}/${n}</span>`;
@@ -613,7 +613,7 @@ function filtered(){
     if (F.status === "running" && !(k === "running" || k === "queued")) return false;
     if (F.status === "passed" && k !== "success") return false;
     if (F.where === "sh" && !r.self_hosted) return false;
-    if (F.where === "gh" && r.self_hosted === r.jobs.length) return false;
+    if (F.where === "gh" && r.self_hosted === (r.counted ?? r.jobs.length)) return false;
     if (F.repo && r.repo !== F.repo) return false;
     if (q && !`${r.name} ${r.title} ${r.branch} ${r.actor} ${r.sha} ${r.repo}`.toLowerCase().includes(q)) return false;
     return true;

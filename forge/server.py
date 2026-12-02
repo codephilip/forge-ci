@@ -1095,7 +1095,10 @@ def build_snapshot():
                                "avatar", "status", "conclusion", "attempt", "created_at",
                                "started_at", "updated_at", "url")}
         v["jobs"] = [job_view(j, steps=j["status"] != "completed" or j["conclusion"] in FAILED) for j in js]
-        v["self_hosted"] = sum(1 for j in v["jobs"] if j["self_hosted"])
+        # Where a run ran: skipped jobs never reached a runner, so they count as neither.
+        ran = [j for j in v["jobs"] if j["conclusion"] != "skipped"]
+        v["counted"] = len(ran)
+        v["self_hosted"] = sum(1 for j in ran if j["self_hosted"])
         run_view.append(v)
 
     active = db.q(f"""SELECT j.*, r.name AS wf, r.title, r.branch, r.sha, r.actor, r.avatar, r.url AS run_url
